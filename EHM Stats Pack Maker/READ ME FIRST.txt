@@ -1,0 +1,29 @@
+EHM STATS PACK MAKER (BETA)
+===========================
+Reads an Eastside Hockey Manager save and writes a stats pack (.ehmpack) for the
+EHM Companion. The save is only read, never changed. The pack holds only data you can
+see in the game: no hidden attributes, no Current Ability, no Potential Ability.
+
+START
+  1. Unzip the folder anywhere you can save files (Desktop or Documents is fine).
+     Run it from the unzipped folder, not from inside the zip.
+  2. Double-click EHM Stats Pack Maker.exe. It can take a few seconds to open.
+     If Windows warns about an unknown app, click More info > Run anyway.
+
+MAKE A PACK
+  1. Save your game in EHM first.
+  2. Click "Choose save and make pack..." and pick the save (.sav). Saves are usually in
+       Documents\Sports Interactive\EHM\games
+  3. Choose where to save the pack.
+  4. Wait for the bar to finish. It then shows where the pack is and the date of the
+     last game in it. Open that .ehmpack in the EHM Companion.
+
+KEEP THE league_data FOLDER
+  The first pack you make creates league_data\league_identity.json next to the exe.
+  It gives every pack from your league the same league ID, so the Companion knows they
+  belong together. Don't delete it, and if you move the exe, move that folder with it.
+
+REPORT A PROBLEM
+  Send Jordan:
+    - what you did and what went wrong
+    - a screenshot of any error
