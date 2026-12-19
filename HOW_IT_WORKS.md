@@ -8,7 +8,7 @@ This page explains what the Pack Maker is, how it reads an EHM save, everything 
 | `ehm_save_reader.py` | ~2,500 lines | Everything else: reads the save, builds the pack, checks it, writes it |
 | `build_pack_exe.bat` | 17 lines | Builds the exe from the two files above with PyInstaller |
 
-`make_stats_pack.py` imports only the Python standard library and `ehm_save_reader`. Neither file uses the network, screen capture, OCR or a database. The exe is just these two files bundled with PyInstaller (`build_pack_exe.bat`), so you can rebuild it yourself and compare.
+`make_stats_pack.py` imports only the Python standard library and `ehm_save_reader`. `ehm_save_reader.py` also needs numpy. Neither file uses the network, screen capture, OCR or a database. The exe is just these two files bundled with PyInstaller (`build_pack_exe.bat`), so you can rebuild it yourself and compare.
 
 ## What it's for
 
@@ -88,7 +88,7 @@ These are all the top-level sections of an `.ehmpack`, in the order `build_pack(
 | `fixtures` | Schedule and results: score, OT, shootout, period scores | |
 | `games` | Box scores: goals and penalties with times, lines, PP and PK units, each player's game line | |
 | `league_rules` | League rules, as on the game's Information → Rules screen | |
-| `club_gm`, `gm_history` | Who runs each club's hockey decisions, and whether that's a human manager | |
+| `club_gm`, `gm_history` | Who runs each club's hockey decisions, including human managers' names as entered in the save | **Borderline:** names the league's human GMs |
 | `club_money` | Each club's weekly wages, wage budget, salaries paid out and bank balance | **Borderline:** in the game you mainly see your own club's finances |
 | `club_finances` | Each club's income and spending lines (gate, TV, wages and so on) | **Borderline:** same as above |
 
@@ -100,6 +100,7 @@ These are all the top-level sections of an `.ehmpack`, in the order `build_pack(
 | `people` | Player bios: name, birth date, birthplace, club, nationality, height, weight, shoots, positions, visible attributes, salary, cap hit, contract terms, injury, transactions, draft, career stats, rights | See the two rows below |
 | `people` → `positions` | A 1–20 rating for each position (G, LD, RD, LW, C, RW) | **Borderline:** the game shows positions, but not necessarily these numbers |
 | `people` → `likes` | Favoured and disliked clubs and people | **Borderline:** check whether the game shows this |
+| `people` → `injury` | Current injury with the exact days remaining, and past injuries | **Borderline:** the exact day count may be more precise than the game's own estimate |
 | `staff` | Staff name, birth date, club, job, nation, contract end, salary | **Borderline:** other clubs' staff salaries |
 | `retiring` | Players the game has already set to retire, with the date | **Borderline:** may be known to the game before it's announced |
 | `picks`, `trade_picks`, `other_moves` | Owned draft picks, picks moved in trades, other transactions | |
@@ -114,11 +115,13 @@ There are two layers. Together they make mistakes unlikely, but neither is a pro
 1. **The reader is written to read only visible attributes.** Attributes are read from fixed byte positions, listed in `_DB_ATTR`, `_FIRST`, `_SKATER_TECH` and `_GOALIE_TECH`. Every position listed there is a visible in-game attribute: 27 for skaters and 24 for goalies. The code has no byte position for Current Ability, Potential Ability or most hidden attributes, so it never looks for them. The byte positions were found by comparing saves with what the game shows. They're only as right as that work.
 2. **`check_pack()` guards against obvious mistakes.** Just before the pack is written, it stops with an error if:
    - an attribute list names a hidden attribute (from the `HIDDEN` list: Consistency, Important Matches, Injury Proneness, Professionalism, Current Ability, Potential Ability and so on), or differs from the allow-list in any way
-   - a player has the wrong number of attribute values
-   - a player or staff record has a field outside a fixed list
+   - a player bio (`people`) has the wrong number of attribute values, or a game-day snapshot (`players`) has the wrong number of values
+   - a player bio (`people`) or staff record (`staff`) has a field outside a fixed list
    - the ISS rankings hold anything besides rank order and a player ID
 
-   It checks names and shapes only. It can't tell whether a value was read from the right place in the save, and it doesn't look inside the other sections. Treat it as a safety net for programming mistakes, not a guarantee that nothing hidden is in the pack.
+   That's all it covers. It checks only the names and lengths in those sections. The snapshots get a length check only, and box scores (`games`) and every other section aren't checked at all.
+
+   It also can't tell whether a value is really the attribute its label says. That depends entirely on the hand-found byte positions in layer 1, which only comparing with the game can confirm. Layer 1 is trust in that work; `check_pack()` is a safety net for programming mistakes. Neither guarantees that nothing hidden is in the pack.
 
 Attributes are stored at the precision the game shows: the 1–100 values are rounded to steps of 5 and saved on a 1–20 scale.
 
